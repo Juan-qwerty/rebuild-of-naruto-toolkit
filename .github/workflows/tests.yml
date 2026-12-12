@@ -1,0 +1,65 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.10", "3.12"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Instalar MKVToolNix (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mkvtoolnix
+
+      - name: Instalar MKVToolNix (macOS)
+        if: runner.os == 'macOS'
+        run: brew install mkvtoolnix
+
+      - name: Instalar MKVToolNix (Windows)
+        if: runner.os == 'Windows'
+        run: choco install mkvtoolnix -y --no-progress
+
+      - name: Validar scripts de shell
+        if: runner.os == 'Linux'
+        run: bash -n scripts/setup-linux.sh scripts/setup-macos.sh
+
+      - name: Validar PowerShell
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path 'scripts/setup-windows.ps1'),
+            [ref]$tokens,
+            [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | Format-List
+            exit 1
+          }
+
+      - name: Tests
+        run: python -m unittest discover -s tests -v

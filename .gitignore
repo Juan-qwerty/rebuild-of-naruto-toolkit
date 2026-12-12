@@ -1,0 +1,81 @@
+# Media / library (never commit videos)
+*.mkv
+*.mp4
+*.avi
+*.m4v
+*.mov
+*.webm
+*.aria2
+*.crdownload
+*.part
+*.partial
+
+# Library folders (root only)
+/Season */
+/Inbox/*
+!/Inbox/.gitkeep
+/Corruptos/*
+!/Corruptos/.gitkeep
+/Duplicados/*
+!/Duplicados/.gitkeep
+/Nuevos capitulos/
+/Rebuild of Naruto/
+
+# Generated state (the tool recreates these)
+/ORDEN DE CAPITULOS.txt
+/Mapa de episodios.csv
+/Mapa de origen - Set 1.csv
+/Ver en orden.m3u
+
+# Local tools / portable binaries
+/tools/
+/Herramientas/
+*.exe
+*.dll
+*.msi
+*.dmg
+*.pkg
+*.deb
+*.rpm
+*.pacman
+*.flatpak
+*.spk
+*.fpk
+*.AppImage
+*.zip
+*.7z
+*.tar
+*.tar.gz
+*.tar.xz
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Logs, secrets and temporary files
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+.env
+.env.*
+*.secret
+secrets.json
+naruto-verify-*/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
