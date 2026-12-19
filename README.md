@@ -12,9 +12,9 @@ y macOS; el único requisito obligatorio es Python 3.10 o superior.
 
 ## Qué hace
 
-- Reconoce los archivos del **Set 1** por arco/parte (`1a`, `3b`, `5c`, `7d`...).
+- Reconoce el **Set 1** (`Naruto 1a`..`7d`) y el **Set 3** (`Kakashi Gaiden 1a`..`3a`).
 - También reconoce `S01E02`, `1x02` y títulos.
-- Ignora las descargas en curso (`.aria2`, `.crdownload`, `.part`, `.partial`) para no mover un MKV a medias.
+- Ignora las descargas en curso (`.aria2`, `.crdownload`, `.part`, `.partial`) y consulta el RPC de Motrix para no mover descargas activas.
 - Comprueba el **tamaño esperado** y la **estructura Matroska** antes de colocar un capítulo.
 - Copia el subtítulo español al lado del video.
 - Marca el **audio japonés** como pista predeterminada con `mkvpropedit`.
@@ -193,9 +193,10 @@ python3 rebuild.py organize             # mueve, copia subtítulos y actualiza e
 
 El organizador:
 
-- Detecta el episodio por arco/parte, `SxxEyy`, `1x02` o título.
-- **No toca** un archivo mientras exista su `.aria2`, `.crdownload`, `.part` o `.partial`.
-- Comprueba tamaño (Set 1) y estructura Matroska; si está dañado, lo mueve a `Corruptos/`.
+- Detecta el episodio por set/parte, `SxxEyy`, `1x02` o título.
+- **No toca** un archivo mientras exista su `.aria2`, `.crdownload`, `.part` o `.partial`, ni
+  mientras Motrix lo tenga como descarga activa (consulta su RPC local si Motrix está abierto).
+- Comprueba tamaño (Set 1 y Set 3) y estructura Matroska; si está dañado, lo mueve a `Corruptos/`.
 - Si ya existe el episodio, manda el nuevo archivo a `Duplicados/` (o avisa si el tamaño no coincide).
 - Copia el subtítulo maestro y marca el audio japonés como predeterminado.
 - Regenera `ORDEN DE CAPITULOS.txt`, los dos CSV y `Ver en orden.m3u`.
@@ -298,8 +299,9 @@ Más detalles: [`docs/MOTRIX.md`](docs/MOTRIX.md).
 - **No detecta un capítulo:** incluye `S01E02` en el nombre o revisa el título.
 - **Tamaño bajo:** el archivo está incompleto o es de otra calidad; vuelve a descargarlo.
 - **Estructura dañada:** el MKV está corrupto; el organizador lo manda a `Corruptos/`.
-- **Se queda en `Inbox` con un `.aria2` al lado:** todavía se está descargando; espera a que
-  desaparezca el `.aria2`.
+- **Se queda en `Inbox` con un `.aria2` o como descarga activa en Motrix:** todavía se está
+  descargando; espera a que termine. Motrix 2.5.x puede usar SQLite y no crear `.aria2`; mientras
+  Motrix esté abierto, `organize` consulta su RPC y no mueve descargas activas.
 - **Motrix no responde:** ábrelo antes de `motrix-add` y comprueba el puerto RPC (16800).
 - **VLC reproduce en inglés:** usa `python3 rebuild.py play` o configura el audio `jpn`.
 - **No aparecen los subtítulos:** el `.spa.srt` debe estar junto al MKV y con el mismo nombre base.

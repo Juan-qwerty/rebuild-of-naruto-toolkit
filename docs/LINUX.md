@@ -76,8 +76,8 @@ distribución. No falla si falta algo: solo muestra sugerencias.
 ## Descargar y organizar
 
 1. Configura Motrix para guardar en `Inbox/`.
-2. Descarga los MKV (ver [`MOTRIX.md`](MOTRIX.md)). Mientras exista un `.aria2` al lado, el
-   organizador no toca el archivo.
+2. Descarga los MKV (ver [`MOTRIX.md`](MOTRIX.md)). Mientras exista un `.aria2` al lado o Motrix
+   los tenga como descarga activa, el organizador no toca el archivo.
 3. Ejecuta:
 
 ```bash

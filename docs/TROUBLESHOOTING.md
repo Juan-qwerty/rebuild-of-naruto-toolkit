@@ -4,16 +4,17 @@
 
 - Incluye el código en el nombre: `... S01E13 ...`.
 - Para el Set 1, el nombre debe contener `Naruto 6b`, `7a`, etc.
-- Si el título no coincide, el organizador avisa y usa la numeración de arco/parte.
-- Para temporadas posteriores, usa `SxxEyy` o el título exacto.
+- Para el Set 3 (Kakashi Gaiden), `Kakashi Gaiden 1a`, `2a` o `3a`.
+- Si el título no coincide, el organizador avisa y usa la numeración de set/parte.
+- Para el resto de temporadas, usa `SxxEyy` o el título exacto.
 - Comprueba que el archivo esté en `Inbox/`, en `Nuevos capitulos/` o dentro de una carpeta
   `Season XX/`.
 
 ## “Tamaño bajo” / archivo incompleto
 
-El organizador compara con el tamaño de referencia del Set 1. Si el archivo pesa menos del 75%, lo
-manda a `Corruptos/` y no lo coloca. Vuelve a descargarlo completo. No uses versiones comprimidas
-de baja calidad si quieres que pasen la verificación.
+El organizador compara con el tamaño de referencia del Set 1 y del Set 3. Si el archivo pesa menos
+del 75%, lo manda a `Corruptos/` y no lo coloca. Vuelve a descargarlo completo. No uses versiones
+comprimidas de baja calidad si quieres que pasen la verificación.
 
 ## “Estructura dañada”
 
@@ -38,12 +39,12 @@ con la biblioteca. Ejecuta `organize` para colocarlos.
 - **Omitida**: se pasó `--no-structure`. Es una decisión explícita de no comprobar la estructura;
   no es un error.
 
-## El MKV se queda en Inbox con un `.aria2`
+## El MKV se queda en Inbox con un `.aria2` o como descarga activa
 
-Es una descarga en curso. Motrix/aria2 escribe directamente sobre el `.mkv` y mantiene un
-`.mkv.aria2` de control. El organizador ignora `.aria2`, `.crdownload`, `.part` y `.partial` para no
-mover un archivo a medias ni mandarlo a `Corruptos/`. Espera a que termine la descarga y desaparezca
-el `.aria2`.
+Es una descarga en curso. El organizador ignora `.aria2`, `.crdownload`, `.part` y `.partial` para no
+mover un archivo a medias ni mandarlo a `Corruptos/`. Además, si Motrix está abierto, consulta su RPC
+local y no toca las descargas activas, aunque Motrix 2.5.x no cree el `.aria2` clásico porque guarda
+el progreso en SQLite. Espera a que termine la descarga.
 
 ## Sync da error de red, 403 o la descarga se cancela
 

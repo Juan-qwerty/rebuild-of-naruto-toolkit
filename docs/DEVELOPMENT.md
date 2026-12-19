@@ -25,10 +25,13 @@ part;code;title;expected_gb;source_name
 1a;S01E01;Academy Days;8.0;Naruto 1a - Academy Days [4.3] (1080p).mkv
 ```
 
-- `source_part` y `expected_gb` solo se usan para el Set 1.
+- `source_part` se usa para el Set 1 (arcos `1a`–`7d`).
+- `expected_gb` se usa para el Set 1 y el Set 3 (Kakashi Gaiden: 8.7, 12.2 y 5.5 GB).
 - `source_name` fija el nombre exacto del Set 1 en la biblioteca.
 - El “Arco” del `Mapa de origen - Set 1.csv` se deriva del primer dígito de `source_part`.
-- Para otras temporadas, el organizador usa `SxxEyy`/título y el nombre
+- El Set 3 se reconoce por `Kakashi Gaiden 1a`→`S03E01`, `2a`→`S03E02`, `3a`→`S03E03`
+  (`KAKASHI_PARTS` en `rebuild.py`).
+- Para el resto de temporadas, el organizador usa `SxxEyy`/título y el nombre
   `Rebuild of Naruto - SxxEyy - Título.mkv`.
 - Los subtítulos se referencian con ruta relativa al repo.
 
@@ -46,8 +49,10 @@ con `match_episode()` y se prefiere el nombre canónico. Así los CSV, el ORDEN 
 quedan obsoletos si un archivo se renombra o se borra. Estos archivos están en `.gitignore`: no se
 suben al repo.
 
-Las descargas parciales (`.aria2`, `.crdownload`, `.part`, `.partial`) se excluyen tanto del
-organizador como de `verify` y del estado.
+Las descargas parciales (`.aria2`, `.crdownload`, `.part`, `.partial`) se excluyen del organizador,
+de `verify` y del estado. Además, `organize` consulta el RPC local de Motrix (`aria2.tellActive`) si
+está disponible y tampoco mueve descargas activas: Motrix 2.5.x puede usar SQLite en vez de crear un
+`.aria2` junto al MKV.
 
 ## Añadir/corregir episodios
 
@@ -55,6 +60,8 @@ organizador como de `verify` y del estado.
    `Rebuild of Naruto - SxxEyy - Título.spa.srt`.
 2. Añade la fila en `data/episodes.csv`.
 3. Si es Set 1, añade también `data/set1_sources.csv` con el nombre exacto y el tamaño de la página.
+   Si es Set 3, añade su tamaño esperado en `episodes.csv` y el mapeo `Kakashi Gaiden` en
+   `KAKASHI_PARTS`.
 4. Ejecuta los tests y `verify`.
 
 ## Tests
@@ -76,8 +83,8 @@ python -m unittest discover -s tests -v
 La suite incluye comprobaciones de:
 
 - 74 episodios y 74 subtítulos.
-- Detección de nombres Set 1, `SxxEyy`, `1x02` y títulos.
-- Descargas parciales ignoradas.
+- Detección de nombres Set 1, Set 3 (`Kakashi Gaiden`), `SxxEyy`, `1x02` y títulos.
+- Descargas parciales y descargas activas de Motrix ignoradas.
 - Estado coherente (CSV/ORDEN/M3U) y orden de reproducción.
 - Payload RPC de Motrix y aviso de User-Agent para Sync.
 - `doctor` sin dependencias opcionales.

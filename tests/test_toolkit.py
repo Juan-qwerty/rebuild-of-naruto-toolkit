@@ -92,6 +92,13 @@ class DataTests(unittest.TestCase):
             self.assertTrue(ep.source_name.endswith(".mkv"))
             self.assertTrue(ep.arc_name.startswith("Arc "))
 
+    def test_set3_expected_sizes(self):
+        _, by_code, _ = rebuild.load_episodes()
+        self.assertEqual(
+            {code: by_code[code].expected_gb for code in ("S03E01", "S03E02", "S03E03")},
+            {"S03E01": 8.7, "S03E02": 12.2, "S03E03": 5.5},
+        )
+
     def test_subtitles_exist(self):
         episodes, _, _ = rebuild.load_episodes()
         missing = [ep.code for ep in episodes if not ep.subtitle_path.is_file()]
@@ -143,6 +150,42 @@ class MatchTests(unittest.TestCase):
         self.assertEqual(result.episode.code, "S01E13")
         self.assertTrue(result.warnings)
 
+    def test_set3_kakashi_gaiden_parts(self):
+        for name, code, base in [
+            (
+                "Kakashi Gaiden 1a - Obito Uchiha [16.9] (1080p).mkv",
+                "S03E01",
+                "Rebuild of Naruto - S03E01 - Obito Uchiha",
+            ),
+            (
+                "Kakashi Gaiden 2a - ANBU Days [16.9] (1080p).mkv",
+                "S03E02",
+                "Rebuild of Naruto - S03E02 - Kakashi ANBU Days",
+            ),
+            (
+                "Kakashi Gaiden 3a - Team 7 [16.9] (1080p).mkv",
+                "S03E03",
+                "Rebuild of Naruto - S03E03 - Kakashi Team 7",
+            ),
+        ]:
+            result = self.match(name)
+            self.assertIsNotNone(result)
+            self.assertEqual(result.episode.code, code)
+            self.assertEqual(result.episode.target_base, base)
+            self.assertTrue(result.reason.startswith("Set 3:"))
+            self.assertEqual(result.warnings, [])
+
+    def test_set3_title_mismatch_warns(self):
+        result = self.match("Kakashi Gaiden 2a - Team 7 [16.9] (1080p).mkv")
+        self.assertIsNotNone(result)
+        self.assertEqual(result.episode.code, "S03E02")
+        self.assertTrue(result.warnings)
+
+    def test_kakashi_short_title_alias(self):
+        result = self.match("ANBU Days [1080p].mkv")
+        self.assertIsNotNone(result)
+        self.assertEqual(result.episode.code, "S03E02")
+
     def test_unknown(self):
         self.assertIsNone(self.match("otro video cualquiera.mkv"))
 
@@ -164,6 +207,11 @@ class SizeTests(unittest.TestCase):
 
 
 class PartialDownloadTests(unittest.TestCase):
+    def setUp(self):
+        patcher = mock.patch.object(rebuild, "motrix_active_paths", return_value=set())
+        self.addCleanup(patcher.stop)
+        patcher.start()
+
     def test_partial_markers(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -199,6 +247,11 @@ class PartialDownloadTests(unittest.TestCase):
 
 
 class OrganizeTests(unittest.TestCase):
+    def setUp(self):
+        patcher = mock.patch.object(rebuild, "motrix_active_paths", return_value=set())
+        self.addCleanup(patcher.stop)
+        patcher.start()
+
     def test_dry_run_target(self):
         with tempfile.TemporaryDirectory() as tmp:
             library = Path(tmp)
@@ -266,6 +319,40 @@ class OrganizeTests(unittest.TestCase):
             self.assertEqual(result, 0)
             self.assertTrue((library / "Duplicados" / name).is_file())
             self.assertFalse((inbox / name).exists())
+
+    def test_organize_set3_gaiden_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            library = Path(tmp)
+            inbox = library / "Inbox"
+            dummy_video(inbox / "Kakashi Gaiden 2a - ANBU Days [16.9] (1080p).mkv")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                result = rebuild.organize(organize_args(library))
+            self.assertEqual(result, 0)
+            target = (
+                library
+                / "Season 03"
+                / "Rebuild of Naruto - S03E02 - Kakashi ANBU Days.mkv"
+            )
+            self.assertTrue(target.is_file())
+            self.assertTrue(target.with_name(target.stem + ".spa.srt").is_file())
+            self.assertIn("S03E02", output.getvalue())
+
+    def test_organize_skips_active_motrix_download(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            library = Path(tmp)
+            inbox = library / "Inbox"
+            video = dummy_video(inbox / "Naruto 7a - Rift [4.3] (1080p).mkv")
+            active = {os.path.normcase(str(video.resolve()))}
+            output = io.StringIO()
+            with mock.patch.object(rebuild, "motrix_active_paths", return_value=active):
+                with contextlib.redirect_stdout(output):
+                    result = rebuild.organize(organize_args(library))
+            self.assertEqual(result, 0)
+            self.assertIn("descarga activa en Motrix", output.getvalue())
+            self.assertTrue(video.exists())
+            self.assertFalse((library / "Season 01" / video.name).exists())
+            self.assertFalse((library / "Corruptos").exists())
 
 
 class StateTests(unittest.TestCase):
@@ -343,6 +430,11 @@ class StateTests(unittest.TestCase):
 
 
 class VerifyTests(unittest.TestCase):
+    def setUp(self):
+        patcher = mock.patch.object(rebuild, "motrix_active_paths", return_value=set())
+        self.addCleanup(patcher.stop)
+        patcher.start()
+
     def verify_args(self, library: Path, **overrides) -> argparse.Namespace:
         values = {
             "library": str(library),
@@ -585,6 +677,35 @@ class MotrixTests(unittest.TestCase):
             with mock.patch.dict(os.environ, {"MOTRIX_SETTINGS": str(settings)}):
                 self.assertEqual(rebuild.motrix_settings_path(), settings)
                 self.assertEqual(rebuild.motrix_settings_path(str(settings)), settings)
+
+    def test_active_motrix_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            settings = Path(tmp) / "settings.json"
+            settings.write_text(
+                json.dumps({"engine": {"rpcPort": 16800, "rpcSecret": "secret"}}),
+                encoding="utf-8",
+            )
+            video = dummy_video(Path(tmp) / "active.mkv")
+            fake = {"result": [{"files": [{"path": str(video)}], "status": "active"}]}
+            with mock.patch.object(rebuild, "motrix_settings_path", return_value=settings):
+                with mock.patch.object(rebuild, "rpc_call", return_value=fake) as rpc:
+                    active = rebuild.motrix_active_paths()
+            self.assertIn(os.path.normcase(str(video.resolve())), active)
+            rpc.assert_called_once()
+            self.assertEqual(rpc.call_args.args[2], "aria2.tellActive")
+
+    def test_active_motrix_paths_ignores_rpc_errors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            settings = Path(tmp) / "settings.json"
+            settings.write_text(
+                json.dumps({"engine": {"rpcPort": 16800, "rpcSecret": "secret"}}),
+                encoding="utf-8",
+            )
+            with mock.patch.object(rebuild, "motrix_settings_path", return_value=settings):
+                with mock.patch.object(
+                    rebuild, "rpc_call", side_effect=rebuild.ToolkitError("sin Motrix")
+                ):
+                    self.assertEqual(rebuild.motrix_active_paths(), set())
 
     def test_dry_run_without_settings_uses_explicit_port_and_secret(self):
         with tempfile.TemporaryDirectory() as tmp:

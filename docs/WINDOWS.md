@@ -50,8 +50,8 @@ python rebuild.py init
 ## Descargar y organizar
 
 1. En Motrix, pon la carpeta de descargas en `Inbox`.
-2. Descarga los MKV (ver [`MOTRIX.md`](MOTRIX.md)). Mientras exista un `.aria2` al lado del MKV,
-   el organizador no lo mueve.
+2. Descarga los MKV (ver [`MOTRIX.md`](MOTRIX.md)). Mientras exista un `.aria2` al lado del MKV o
+   Motrix lo tenga como descarga activa, el organizador no lo mueve.
 3. Ejecuta:
 
 ```powershell

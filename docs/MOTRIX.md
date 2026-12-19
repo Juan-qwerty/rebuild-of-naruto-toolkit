@@ -158,9 +158,13 @@ conexiones y un User-Agent personalizado.
 
 ## Verificar la descarga
 
-Mientras Motrix descarga, verás el MKV y un archivo `.aria2` al lado. **No muevas el MKV**: el
-organizador ignora automáticamente cualquier video con `.aria2`, `.crdownload`, `.part` o
-`.partial`. Cuando termine la descarga, el `.aria2` desaparece.
+Mientras Motrix descarga, **no muevas el MKV**. El organizador ignora automáticamente cualquier
+video con `.aria2`, `.crdownload`, `.part` o `.partial`. Además, si Motrix está abierto, consulta su
+RPC local (`aria2.tellActive`) y no toca los archivos que Motrix tenga como descarga activa.
+
+Motrix 2.5.x puede guardar el progreso en SQLite (`aria2.db`) y no crear el `.aria2` clásico; por eso
+la comprobación por RPC es importante cuando usas `motrix-add` o la extensión. Si Motrix está
+cerrado, espera a que la descarga haya terminado en la UI antes de organizar.
 
 ```bash
 python3 rebuild.py organize --dry-run

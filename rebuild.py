@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Iterable, Optional
 
 APP_NAME = "Rebuild of Naruto Toolkit"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 EXPECTED_EPISODES = 74
 EXPECTED_SUBTITLES = 74
 ROOT = Path(__file__).resolve().parent
@@ -36,6 +36,8 @@ VIDEO_EXTS = {".mkv", ".mp4", ".avi", ".m4v", ".mov"}
 PARTIAL_SUFFIXES = (".aria2", ".crdownload", ".part", ".partial")
 SEASON_RE = re.compile(r"^Season (\d{2})$")
 SET1_RE = re.compile(r"(?i)Naruto\s+(\d)([a-f])\b")
+KAKASHI_RE = re.compile(r"(?i)Kakashi\s+Gaiden\s+(\d+)([a-f])\b")
+KAKASHI_PARTS = {"1a": "S03E01", "2a": "S03E02", "3a": "S03E03"}
 SXXEYY_RE = re.compile(r"(?i)S(\d{1,2})\s*[._ -]?E(\d{1,2})")
 NX_RE = re.compile(r"(?i)(?:^|[^0-9])(\d{1,2})x(\d{1,2})(?:[^0-9]|$)")
 SOURCE_NUM_RE = re.compile(r"(?i)Naruto\s+(\d{1,2})\s*a?\b")
@@ -110,6 +112,25 @@ def normalize(text: str) -> str:
     text = text.lower()
     text = re.sub(r"[^a-z0-9]+", " ", text)
     return " ".join(text.split())
+
+
+def title_in_text(title: str, norm_text: str) -> bool:
+    if not title:
+        return True
+    return re.search(r"(^| )" + re.escape(title) + r"( |$)", norm_text) is not None
+
+
+def title_matches(ep: Episode, norm_text: str) -> bool:
+    title = ep.norm_title
+    if title_in_text(title, norm_text):
+        return True
+    # Source files such as "Kakashi Gaiden 2a - ANBU Days" omit the leading
+    # "Kakashi" from the episode title ("Kakashi ANBU Days").
+    if title.startswith("kakashi "):
+        rest = title[len("kakashi "):].strip()
+        if len(rest) >= 4 and title_in_text(rest, norm_text):
+            return True
+    return False
 
 
 def resolve_path(value: str) -> Path:
@@ -196,11 +217,25 @@ def match_episode(
         ep = set1_by_part.get(part)
         if ep:
             warnings = []
-            if ep.norm_title and not re.search(r"(^| )" + re.escape(ep.norm_title) + r"( |$)", norm):
+            if not title_matches(ep, norm):
                 warnings.append(
                     f"El archivo dice {part} pero el título no coincide con «{ep.title}»."
                 )
             return Match(ep, f"Set 1: {part}", warnings)
+
+    kakashi_match = KAKASHI_RE.search(name)
+    if kakashi_match:
+        part = (kakashi_match.group(1) + kakashi_match.group(2)).lower()
+        code = KAKASHI_PARTS.get(part)
+        ep = by_code.get(code) if code else None
+        if ep:
+            warnings = []
+            if not title_matches(ep, norm):
+                warnings.append(
+                    f"El archivo dice Kakashi Gaiden {part} pero el título no coincide "
+                    f"con «{ep.title}»."
+                )
+            return Match(ep, f"Set 3: Kakashi Gaiden {part}", warnings)
 
     m = SXXEYY_RE.search(name)
     if m:
@@ -218,9 +253,7 @@ def match_episode(
 
     candidates = []
     for ep in episodes:
-        if len(ep.norm_title) >= 4 and re.search(
-            r"(^| )" + re.escape(ep.norm_title) + r"( |$)", norm
-        ):
+        if len(ep.norm_title) >= 4 and title_matches(ep, norm):
             candidates.append(ep)
     if len(candidates) == 1:
         return Match(candidates[0], "título")
@@ -592,6 +625,7 @@ def organize(args: argparse.Namespace) -> int:
         return 0
 
     existing = library_video_map(library, episodes, by_code, set1_by_part)
+    active_motrix = motrix_active_paths()
     stats = {
         "moved": 0,
         "duplicates": 0,
@@ -601,6 +635,10 @@ def organize(args: argparse.Namespace) -> int:
         "unverified": 0,
     }
     for video in videos:
+        if os.path.normcase(str(video.resolve())) in active_motrix:
+            print(f"Aviso: descarga activa en Motrix; espera a que termine: {video.name}")
+            stats["skipped"] += 1
+            continue
         size_mb = video.stat().st_size / (1024 ** 2)
         if size_mb < args.min_size_mb:
             print(f"Aviso: {video.name} es demasiado pequeño ({size_mb:.1f} MB); no se toca.")
@@ -1101,7 +1139,7 @@ def build_rpc_payload(secret: str, method: str, params: list) -> dict:
     }
 
 
-def rpc_call(port: int, secret: str, method: str, params: list) -> dict:
+def rpc_call(port: int, secret: str, method: str, params: list, timeout: float = 15) -> dict:
     payload = json.dumps(build_rpc_payload(secret, method, params)).encode("utf-8")
     request = urllib.request.Request(
         f"http://127.0.0.1:{port}/jsonrpc",
@@ -1110,7 +1148,7 @@ def rpc_call(port: int, secret: str, method: str, params: list) -> dict:
     )
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     try:
-        with opener.open(request, timeout=15) as response:
+        with opener.open(request, timeout=timeout) as response:
             text = response.read().decode("utf-8-sig")
             data = json.loads(text)
             if not isinstance(data, dict):
@@ -1122,6 +1160,50 @@ def rpc_call(port: int, secret: str, method: str, params: list) -> dict:
         raise ToolkitError(f"Motrix no respondió en el puerto {port}: {exc}") from exc
     except json.JSONDecodeError as exc:
         raise ToolkitError(f"Respuesta inválida de Motrix: {exc}") from exc
+
+
+def motrix_active_paths(timeout: float = 2.0) -> set[str]:
+    """Best-effort list of file paths currently active in Motrix/aria2.
+
+    Motrix 2.5.x can persist download state in SQLite instead of writing a
+    ``.aria2`` sidecar next to the video. If Motrix is running, ask its local
+    RPC for active downloads so ``organize`` never moves a file being written.
+    """
+    try:
+        settings_path = motrix_settings_path()
+        if not settings_path.is_file():
+            return set()
+        settings = read_motrix_settings(settings_path)
+        engine = settings.get("engine") or {}
+        if not isinstance(engine, dict):
+            return set()
+        port = int(engine.get("rpcPort", 16800))
+        secret = engine.get("rpcSecret")
+        if not secret:
+            return set()
+        response = rpc_call(
+            port,
+            str(secret),
+            "aria2.tellActive",
+            [["files", "status"]],
+            timeout=timeout,
+        )
+        items = response.get("result") or []
+    except (ToolkitError, OSError, ValueError, TypeError):
+        return set()
+    active: set[str] = set()
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        for entry in item.get("files") or []:
+            path = entry.get("path") if isinstance(entry, dict) else None
+            if not path:
+                continue
+            try:
+                active.add(os.path.normcase(str(Path(path).expanduser().resolve())))
+            except OSError:
+                continue
+    return active
 
 
 def is_sync_url(url: str) -> bool:
