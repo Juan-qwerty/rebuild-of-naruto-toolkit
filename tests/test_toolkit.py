@@ -99,6 +99,19 @@ class DataTests(unittest.TestCase):
             {"S03E01": 8.7, "S03E02": 12.2, "S03E03": 5.5},
         )
 
+    def test_set4_expected_sizes(self):
+        _, by_code, _ = rebuild.load_episodes()
+        s04 = {code: ep.expected_gb for code, ep in by_code.items() if code.startswith("S04")}
+        self.assertEqual(len(s04), 23)
+        self.assertTrue(all(value is not None and value > 0 for value in s04.values()))
+        self.assertEqual(
+            {
+                code: by_code[code].expected_gb
+                for code in ("S04E01", "S04E08", "S04E22", "S04E23")
+            },
+            {"S04E01": 9.8, "S04E08": 7.0, "S04E22": 19.1, "S04E23": 10.7},
+        )
+
     def test_subtitles_exist(self):
         episodes, _, _ = rebuild.load_episodes()
         missing = [ep.code for ep in episodes if not ep.subtitle_path.is_file()]
@@ -185,6 +198,52 @@ class MatchTests(unittest.TestCase):
         result = self.match("ANBU Days [1080p].mkv")
         self.assertIsNotNone(result)
         self.assertEqual(result.episode.code, "S03E02")
+
+    def test_set4_shippuden_parts(self):
+        for name, code, base in [
+            (
+                "Naruto Shippuden 1a - The First Exam [16.9] (1080p).mkv",
+                "S04E01",
+                "Rebuild of Naruto - S04E01 - The First Test",
+            ),
+            (
+                "Naruto Shippuden 1b - The Second Exam [16.9] (1080p).mkv",
+                "S04E02",
+                "Rebuild of Naruto - S04E02 - The Second Test",
+            ),
+            (
+                "Naruto Shippuden 2c - The Puppet Master [4.3] (1080p).mkv",
+                "S04E06",
+                "Rebuild of Naruto - S04E06 - The Puppet Master",
+            ),
+            (
+                "Naruto Shippuden 3b - The Secret Mission [4.3] (1080p).mkv",
+                "S04E08",
+                "Rebuild of Naruto - S04E08 - The Secret Mission",
+            ),
+            (
+                "Naruto Shippuden 9c - Know Pain [16.9] (1080p).mkv",
+                "S04E23",
+                "Rebuild of Naruto - S04E23 - Know Pain",
+            ),
+        ]:
+            result = self.match(name)
+            self.assertIsNotNone(result)
+            self.assertEqual(result.episode.code, code)
+            self.assertEqual(result.episode.target_base, base)
+            self.assertTrue(result.reason.startswith("Set 4:"))
+            self.assertEqual(result.warnings, [])
+
+    def test_set4_title_mismatch_warns(self):
+        result = self.match("Naruto Shippuden 2a - King [4.3] (1080p).mkv")
+        self.assertIsNotNone(result)
+        self.assertEqual(result.episode.code, "S04E04")
+        self.assertTrue(result.warnings)
+
+    def test_set4_exam_alias_without_prefix(self):
+        result = self.match("The First Exam [1080p].mkv")
+        self.assertIsNotNone(result)
+        self.assertEqual(result.episode.code, "S04E01")
 
     def test_unknown(self):
         self.assertIsNone(self.match("otro video cualquiera.mkv"))
@@ -338,6 +397,24 @@ class OrganizeTests(unittest.TestCase):
             self.assertTrue(target.with_name(target.stem + ".spa.srt").is_file())
             self.assertIn("S03E02", output.getvalue())
 
+    def test_organize_set4_shippuden_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            library = Path(tmp)
+            inbox = library / "Inbox"
+            dummy_video(inbox / "Naruto Shippuden 1a - The First Exam [16.9] (1080p).mkv")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                result = rebuild.organize(organize_args(library))
+            self.assertEqual(result, 0)
+            target = (
+                library
+                / "Season 04"
+                / "Rebuild of Naruto - S04E01 - The First Test.mkv"
+            )
+            self.assertTrue(target.is_file())
+            self.assertTrue(target.with_name(target.stem + ".spa.srt").is_file())
+            self.assertIn("S04E01", output.getvalue())
+
     def test_organize_skips_active_motrix_download(self):
         with tempfile.TemporaryDirectory() as tmp:
             library = Path(tmp)
@@ -449,7 +526,7 @@ class VerifyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             library = Path(tmp)
             video = dummy_video(
-                library / "Season 04" / "Rebuild of Naruto - S04E01 - The First Test.mkv"
+                library / "Season 05" / "Rebuild of Naruto - S05E01 - The Five Kage.mkv"
             )
             video.with_name(video.stem + ".spa.srt").write_text("1\n", encoding="utf-8")
             output = io.StringIO()
@@ -461,16 +538,16 @@ class VerifyTests(unittest.TestCase):
             self.assertEqual(result, 0)
             self.assertIn("OK", output.getvalue())
             contents = (library / "Mapa de episodios.csv").read_text(encoding="utf-8-sig")
-            self.assertIn("S04E01;The First Test", contents)
+            self.assertIn("S05E01;The Five Kage", contents)
             self.assertIn("Sí", contents)
             playlist = (library / "Ver en orden.m3u").read_text(encoding="utf-8")
-            self.assertIn("S04E01 - The First Test", playlist)
+            self.assertIn("S05E01 - The Five Kage", playlist)
 
     def test_verify_without_mkvmerge_is_unverified(self):
         with tempfile.TemporaryDirectory() as tmp:
             library = Path(tmp)
             video = dummy_video(
-                library / "Season 04" / "Rebuild of Naruto - S04E01 - The First Test.mkv"
+                library / "Season 05" / "Rebuild of Naruto - S05E01 - The Five Kage.mkv"
             )
             video.with_name(video.stem + ".spa.srt").write_text("1\n", encoding="utf-8")
             output = io.StringIO()
@@ -491,7 +568,7 @@ class VerifyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             library = Path(tmp)
             video = dummy_video(
-                library / "Season 04" / "Rebuild of Naruto - S04E01 - The First Test.mkv"
+                library / "Season 05" / "Rebuild of Naruto - S05E01 - The Five Kage.mkv"
             )
             video.with_name(video.stem + ".spa.srt").write_text("1\n", encoding="utf-8")
             output = io.StringIO()
@@ -506,7 +583,7 @@ class VerifyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             library = Path(tmp)
             video = dummy_video(
-                library / "Inbox" / "Rebuild of Naruto - S04E01 - The First Test.mkv"
+                library / "Inbox" / "Rebuild of Naruto - S05E01 - The Five Kage.mkv"
             )
             video.with_name(video.stem + ".spa.srt").write_text("1\n", encoding="utf-8")
             output = io.StringIO()
@@ -514,12 +591,12 @@ class VerifyTests(unittest.TestCase):
                 result = rebuild.verify(self.verify_args(library))
             self.assertEqual(result, 0)
             self.assertIn("videos pendientes en Inbox", output.getvalue())
-            self.assertFalse((library / "Season 04").exists())
+            self.assertFalse((library / "Season 05").exists())
 
     def test_verify_unknown_file_fails_and_keeps_state_clean(self):
         with tempfile.TemporaryDirectory() as tmp:
             library = Path(tmp)
-            dummy_video(library / "Season 04" / "otro video.mkv")
+            dummy_video(library / "Season 05" / "otro video.mkv")
             output = io.StringIO()
             with contextlib.redirect_stdout(output):
                 result = rebuild.verify(self.verify_args(library))
@@ -532,11 +609,11 @@ class VerifyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             library = Path(tmp)
             canonical = dummy_video(
-                library / "Season 04" / "Rebuild of Naruto - S04E01 - The First Test.mkv"
+                library / "Season 05" / "Rebuild of Naruto - S05E01 - The Five Kage.mkv"
             )
             canonical.with_name(canonical.stem + ".spa.srt").write_text("1\n", encoding="utf-8")
             duplicate = dummy_video(
-                library / "Season 04" / "Zzz S04E01 - The First Test.mkv"
+                library / "Season 05" / "Zzz S05E01 - The Five Kage.mkv"
             )
             output = io.StringIO()
             with contextlib.redirect_stdout(output):
@@ -550,7 +627,7 @@ class VerifyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             library = Path(tmp)
             video = dummy_video(
-                library / "Season 04" / "Rebuild of Naruto - S04E02 - The Second Test.mkv"
+                library / "Season 05" / "Rebuild of Naruto - S05E02 - Shinobi of Darkness.mkv"
             )
             with contextlib.redirect_stdout(io.StringIO()):
                 result = rebuild.verify(self.verify_args(library, quarantine=True))

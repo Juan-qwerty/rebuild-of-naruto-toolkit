@@ -5,6 +5,7 @@
 - Incluye el código en el nombre: `... S01E13 ...`.
 - Para el Set 1, el nombre debe contener `Naruto 6b`, `7a`, etc.
 - Para el Set 3 (Kakashi Gaiden), `Kakashi Gaiden 1a`, `2a` o `3a`.
+- Para el Set 4 (Naruto Shippuden), `Naruto Shippuden 1a`, `3b`, `9c`, etc.
 - Si el título no coincide, el organizador avisa y usa la numeración de set/parte.
 - Para el resto de temporadas, usa `SxxEyy` o el título exacto.
 - Comprueba que el archivo esté en `Inbox/`, en `Nuevos capitulos/` o dentro de una carpeta
@@ -12,7 +13,7 @@
 
 ## “Tamaño bajo” / archivo incompleto
 
-El organizador compara con el tamaño de referencia del Set 1 y del Set 3. Si el archivo pesa menos
+El organizador compara con el tamaño de referencia del Set 1, del Set 3 y del Set 4. Si el archivo pesa menos
 del 75%, lo manda a `Corruptos/` y no lo coloca. Vuelve a descargarlo completo. No uses versiones
 comprimidas de baja calidad si quieres que pasen la verificación.
 

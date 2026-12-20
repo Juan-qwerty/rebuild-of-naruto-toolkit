@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Iterable, Optional
 
 APP_NAME = "Rebuild of Naruto Toolkit"
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 EXPECTED_EPISODES = 74
 EXPECTED_SUBTITLES = 74
 ROOT = Path(__file__).resolve().parent
@@ -38,6 +38,22 @@ SEASON_RE = re.compile(r"^Season (\d{2})$")
 SET1_RE = re.compile(r"(?i)Naruto\s+(\d)([a-f])\b")
 KAKASHI_RE = re.compile(r"(?i)Kakashi\s+Gaiden\s+(\d+)([a-f])\b")
 KAKASHI_PARTS = {"1a": "S03E01", "2a": "S03E02", "3a": "S03E03"}
+SHIPPUDEN_RE = re.compile(r"(?i)Naruto\s+Shippuden\s+(\d+)([a-f])\b")
+SET4_PARTS = {
+    "1a": "S04E01", "1b": "S04E02", "1c": "S04E03",
+    "2a": "S04E04", "2b": "S04E05", "2c": "S04E06",
+    "3a": "S04E07", "3b": "S04E08",
+    "4a": "S04E09", "4b": "S04E10",
+    "5a": "S04E11", "5b": "S04E12", "5c": "S04E13",
+    "6a": "S04E14", "6b": "S04E15", "6c": "S04E16",
+    "7a": "S04E17", "7b": "S04E18",
+    "8a": "S04E19", "8b": "S04E20",
+    "9a": "S04E21", "9b": "S04E22", "9c": "S04E23",
+}
+TITLE_ALIASES = {
+    "S04E01": ("The First Exam",),
+    "S04E02": ("The Second Exam",),
+}
 SXXEYY_RE = re.compile(r"(?i)S(\d{1,2})\s*[._ -]?E(\d{1,2})")
 NX_RE = re.compile(r"(?i)(?:^|[^0-9])(\d{1,2})x(\d{1,2})(?:[^0-9]|$)")
 SOURCE_NUM_RE = re.compile(r"(?i)Naruto\s+(\d{1,2})\s*a?\b")
@@ -129,6 +145,11 @@ def title_matches(ep: Episode, norm_text: str) -> bool:
     if title.startswith("kakashi "):
         rest = title[len("kakashi "):].strip()
         if len(rest) >= 4 and title_in_text(rest, norm_text):
+            return True
+    # Source names for the first two Set 4 episodes say "Exam" while the
+    # episode list says "Test".
+    for alias in TITLE_ALIASES.get(ep.code, ()):
+        if title_in_text(normalize(alias), norm_text):
             return True
     return False
 
@@ -236,6 +257,20 @@ def match_episode(
                     f"con «{ep.title}»."
                 )
             return Match(ep, f"Set 3: Kakashi Gaiden {part}", warnings)
+
+    shippuden_match = SHIPPUDEN_RE.search(name)
+    if shippuden_match:
+        part = (shippuden_match.group(1) + shippuden_match.group(2)).lower()
+        code = SET4_PARTS.get(part)
+        ep = by_code.get(code) if code else None
+        if ep:
+            warnings = []
+            if not title_matches(ep, norm):
+                warnings.append(
+                    f"El archivo dice Naruto Shippuden {part} pero el título no coincide "
+                    f"con «{ep.title}»."
+                )
+            return Match(ep, f"Set 4: Naruto Shippuden {part}", warnings)
 
     m = SXXEYY_RE.search(name)
     if m:

@@ -26,11 +26,14 @@ part;code;title;expected_gb;source_name
 ```
 
 - `source_part` se usa para el Set 1 (arcos `1a`–`7d`).
-- `expected_gb` se usa para el Set 1 y el Set 3 (Kakashi Gaiden: 8.7, 12.2 y 5.5 GB).
+- `expected_gb` se usa para el Set 1, el Set 3 (Kakashi Gaiden: 8.7, 12.2 y 5.5 GB) y el Set 4
+  (Naruto Shippuden: 23 episodios, 4.2–19.1 GB).
 - `source_name` fija el nombre exacto del Set 1 en la biblioteca.
 - El “Arco” del `Mapa de origen - Set 1.csv` se deriva del primer dígito de `source_part`.
 - El Set 3 se reconoce por `Kakashi Gaiden 1a`→`S03E01`, `2a`→`S03E02`, `3a`→`S03E03`
   (`KAKASHI_PARTS` en `rebuild.py`).
+- El Set 4 se reconoce por `Naruto Shippuden 1a`→`S04E01` … `9c`→`S04E23` (`SET4_PARTS` en
+  `rebuild.py`). Los alias `The First Exam`/`The Second Exam`→`Test` están en `TITLE_ALIASES`.
 - Para el resto de temporadas, el organizador usa `SxxEyy`/título y el nombre
   `Rebuild of Naruto - SxxEyy - Título.mkv`.
 - Los subtítulos se referencian con ruta relativa al repo.
@@ -60,8 +63,8 @@ está disponible y tampoco mueve descargas activas: Motrix 2.5.x puede usar SQLi
    `Rebuild of Naruto - SxxEyy - Título.spa.srt`.
 2. Añade la fila en `data/episodes.csv`.
 3. Si es Set 1, añade también `data/set1_sources.csv` con el nombre exacto y el tamaño de la página.
-   Si es Set 3, añade su tamaño esperado en `episodes.csv` y el mapeo `Kakashi Gaiden` en
-   `KAKASHI_PARTS`.
+   Si es Set 3 o Set 4, añade su tamaño esperado en `episodes.csv` y su mapeo (`KAKASHI_PARTS` o
+   `SET4_PARTS`); si el nombre de origen usa un título distinto, añade el alias en `TITLE_ALIASES`.
 4. Ejecuta los tests y `verify`.
 
 ## Tests
@@ -83,7 +86,8 @@ python -m unittest discover -s tests -v
 La suite incluye comprobaciones de:
 
 - 74 episodios y 74 subtítulos.
-- Detección de nombres Set 1, Set 3 (`Kakashi Gaiden`), `SxxEyy`, `1x02` y títulos.
+- Detección de nombres Set 1, Set 3 (`Kakashi Gaiden`), Set 4 (`Naruto Shippuden`), `SxxEyy`,
+  `1x02` y títulos.
 - Descargas parciales y descargas activas de Motrix ignoradas.
 - Estado coherente (CSV/ORDEN/M3U) y orden de reproducción.
 - Payload RPC de Motrix y aviso de User-Agent para Sync.

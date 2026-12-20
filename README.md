@@ -12,7 +12,8 @@ y macOS; el único requisito obligatorio es Python 3.10 o superior.
 
 ## Qué hace
 
-- Reconoce el **Set 1** (`Naruto 1a`..`7d`) y el **Set 3** (`Kakashi Gaiden 1a`..`3a`).
+- Reconoce el **Set 1** (`Naruto 1a`..`7d`), el **Set 3** (`Kakashi Gaiden 1a`..`3a`) y el
+  **Set 4** (`Naruto Shippuden 1a`..`9c`).
 - También reconoce `S01E02`, `1x02` y títulos.
 - Ignora las descargas en curso (`.aria2`, `.crdownload`, `.part`, `.partial`) y consulta el RPC de Motrix para no mover descargas activas.
 - Comprueba el **tamaño esperado** y la **estructura Matroska** antes de colocar un capítulo.
@@ -196,7 +197,7 @@ El organizador:
 - Detecta el episodio por set/parte, `SxxEyy`, `1x02` o título.
 - **No toca** un archivo mientras exista su `.aria2`, `.crdownload`, `.part` o `.partial`, ni
   mientras Motrix lo tenga como descarga activa (consulta su RPC local si Motrix está abierto).
-- Comprueba tamaño (Set 1 y Set 3) y estructura Matroska; si está dañado, lo mueve a `Corruptos/`.
+- Comprueba tamaño (Set 1, Set 3 y Set 4) y estructura Matroska; si está dañado, lo mueve a `Corruptos/`.
 - Si ya existe el episodio, manda el nuevo archivo a `Duplicados/` (o avisa si el tamaño no coincide).
 - Copia el subtítulo maestro y marca el audio japonés como predeterminado.
 - Regenera `ORDEN DE CAPITULOS.txt`, los dos CSV y `Ver en orden.m3u`.
